@@ -624,6 +624,13 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
         return header
     }
 
+    function isNodeLocked (node) {
+        if (!node) { return false }
+        if (node.locked) { return true }
+        if (!node.z) { return false }
+        return Boolean(RED.nodes.workspace?.(node.z)?.locked || RED.nodes.subflow?.(node.z)?.locked)
+    }
+
     /**
      * Add an editor to control the ordering of groups & widgets
      */
@@ -633,6 +640,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
             /** @type {DashboardItem} */
             const dbItem = el.data('data')
             const node = dbItem?.node || {}
+            if (isNodeLocked(node)) { return }
             const setNodeOrder = (newOrder) => {
                 dbItem.order = newOrder
                 if (dbItem.isSubflowInstance) {
@@ -1554,7 +1562,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
                 items.each((i, el) => {
                     const dbItem = el.data('data')
                     const widget = dbItem?.node || {}
-                    if (widget.page !== pageId) {
+                    if (widget.page !== pageId && !isNodeLocked(widget)) {
                         const oldPageId = widget.page
                         const changes = { page: oldPageId }
                         widget.page = pageId
@@ -1610,6 +1618,10 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
             const tabId = $(this).attr('data-tab')
             $(this).editableList('items').each(function () {
                 const group = this.data('data')?.node || {}
+                if (isNodeLocked(group)) {
+                    items.push(this)
+                    return
+                }
                 const changes = {}
                 if (group.page !== pageId) {
                     changes.page = group.page
@@ -1759,7 +1771,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
                 items.each((i, el) => {
                     const dbItem = el.data('data')
                     const widget = dbItem?.node || {}
-                    if (widget.group !== groupId) {
+                    if (widget.group !== groupId && !isNodeLocked(widget)) {
                         const oldGroupId = widget.group
                         widget.group = groupId
                         events.push({
