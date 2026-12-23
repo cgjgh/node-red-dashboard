@@ -20,6 +20,7 @@
             "offPayload": "Off Payload",
             "topic": "Topic",
             "classNamePlaceholder": "Optional CSS class name(s)",
+            "tooltip": "Tooltip",
             "tooltipPlaceholder": "optional tooltip"
         },
         "option": {

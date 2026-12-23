@@ -6,6 +6,9 @@ props:
     Label:
         description: The text shown within the button.  Html content is allowed.
         dynamic: true
+    Tooltip:
+        description: The text shown when hovering over the switch.
+        dynamic: true
     Layout:
         description: Defines how the label and the switch are arranged. Users can choose between different layout options such as aligning elements to the left, left reversed, spread evenly or spread evenly but in reversed order.
         dynamic: true
@@ -39,6 +42,9 @@ dynamic:
     Label:
         payload: msg.ui_update.label
         structure: ["Boolean"]
+    Tooltip:
+        payload: msg.ui_update.tooltip
+        structure: ["String"]
     Layout:
         payload: msg.ui_update.layout
         structure: ["String"]

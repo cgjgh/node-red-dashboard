@@ -1,43 +1,49 @@
 <template>
-    <div
-        class="nrdb-switch"
-        :class="computedClass"
-        :style="{cursor: lineClickable ? 'pointer' : 'default'}"
-        @click="lineClickable ? toggle() : null"
-    >
-        <label
-            v-if="label"
-            class="v-label"
-        >
-            <!-- eslint-disable vue/no-v-html -->
-            <span
-                class="clickable-label"
-                :style="{cursor: textClickable ? 'pointer' : 'default'}"
-                @click.stop="textClickable ? toggle() : null"
-                v-html="label"
-            />
-        </label>
-        <v-switch
-            v-if="!icon" v-model="status"
-            :disabled="!state.enabled"
-            :class="{'active': status, 'nrdb-ui-switch-default-cursor': !switchClickable}"
-            :style="{'pointer-events': switchClickable ? 'inherit' : 'none'}"
-            hide-details="auto" color="primary"
-            :loading="loading ? (status === true ? 'secondary' : 'primary') : null"
-            readonly
-            @click.stop="switchClickable ? toggle() : null"
-        />
-        <v-btn
-            v-else-if="!loading"
-            variant="text"
-            :disabled="!state.enabled"
-            :style="{'pointer-events': switchClickable ? 'inherit' : 'none', cursor: switchClickable ? 'pointer' : 'default'}"
-            :icon="icon"
-            :color="color"
-            @click.stop="switchClickable ? toggle() : null"
-        />
-        <v-progress-circular v-else indeterminate color="primary" />
-    </div>
+    <v-tooltip :text="tooltip" :disabled="!tooltip?.length" location="bottom">
+        <!-- eslint-disable-next-line vue/no-template-shadow -->
+        <template #activator="{ props: activatorProps }">
+            <div
+                v-bind="activatorProps"
+                class="nrdb-switch"
+                :class="computedClass"
+                :style="{cursor: lineClickable ? 'pointer' : 'default'}"
+                @click="lineClickable ? toggle() : null"
+            >
+                <label
+                    v-if="label"
+                    class="v-label"
+                >
+                    <!-- eslint-disable vue/no-v-html -->
+                    <span
+                        class="clickable-label"
+                        :style="{cursor: textClickable ? 'pointer' : 'default'}"
+                        @click.stop="textClickable ? toggle() : null"
+                        v-html="label"
+                    />
+                </label>
+                <v-switch
+                    v-if="!icon" v-model="status"
+                    :disabled="!state.enabled"
+                    :class="{'active': status, 'nrdb-ui-switch-default-cursor': !switchClickable}"
+                    :style="{'pointer-events': switchClickable ? 'inherit' : 'none'}"
+                    hide-details="auto" color="primary"
+                    :loading="loading ? (status === true ? 'secondary' : 'primary') : null"
+                    readonly
+                    @click.stop="switchClickable ? toggle() : null"
+                />
+                <v-btn
+                    v-else-if="!loading"
+                    variant="text"
+                    :disabled="!state.enabled"
+                    :style="{'pointer-events': switchClickable ? 'inherit' : 'none', cursor: switchClickable ? 'pointer' : 'default'}"
+                    :icon="icon"
+                    :color="color"
+                    @click.stop="switchClickable ? toggle() : null"
+                />
+                <v-progress-circular v-else indeterminate color="primary" />
+            </div>
+        </template>
+    </v-tooltip>
 </template>
 
 <script>
@@ -73,6 +79,9 @@ export default {
         label () {
             // Sanetize the html to avoid XSS attacks
             return DOMPurify.sanitize(this.getProperty('label'))
+        },
+        tooltip () {
+            return this.getProperty('tooltip')
         },
         layout () {
             // This spreaded layout will be the default for the existing flows
@@ -161,6 +170,7 @@ export default {
                 return
             }
             this.updateDynamicProperty('label', updates.label)
+            this.updateDynamicProperty('tooltip', updates.tooltip)
             this.updateDynamicProperty('layout', updates.layout)
             this.updateDynamicProperty('clickableArea', updates.clickableArea)
             this.updateDynamicProperty('decouple', updates.decouple)

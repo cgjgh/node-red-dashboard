@@ -143,6 +143,10 @@ module.exports = function (RED) {
                         // dynamically set "layout" property
                         statestore.set(group.getBase(), node, msg, 'layout', updates.layout)
                     }
+                    if (typeof updates.tooltip !== 'undefined') {
+                        // dynamically set "tooltip" property
+                        statestore.set(group.getBase(), node, msg, 'tooltip', updates.tooltip)
+                    }
                 }
 
                 msg = await appendTopic(RED, config, node, msg)

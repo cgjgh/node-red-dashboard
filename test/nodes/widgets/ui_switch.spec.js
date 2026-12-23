@@ -293,4 +293,18 @@ describe('ui-switch node', function () {
         // decoupled: the state only changes once the flow feeds it back, so nothing is synced to other clients
         synced.should.be.empty()
     })
+
+    it('should store and clear msg.ui_update.tooltip in statestore (#389)', async function () {
+        await helper.load(nodeImports, flow)
+        verifyFlowLoaded(helper, flow)
+
+        const base = helper.getNode('config-ui-base')
+        const widget = base.ui.widgets.get('node-ui-switch')
+
+        await widget.hooks.beforeSend({ ui_update: { tooltip: 'Toggle pump' } })
+        statestore.getProperty('node-ui-switch', 'tooltip').should.equal('Toggle pump')
+
+        await widget.hooks.beforeSend({ ui_update: { tooltip: '' } })
+        statestore.getProperty('node-ui-switch', 'tooltip').should.equal('')
+    })
 })
