@@ -1,6 +1,8 @@
 <script>
 import { mapGetters, mapState } from 'vuex'
 
+import { getFirstEnabledPage } from '../../util/page-routing.js'
+
 export default {
     name: 'DBUIControl',
     inject: ['$socket', '$dataTracker'],
@@ -58,6 +60,12 @@ export default {
                     })
                 }
             }
+
+            // Apply page state updates before navigating so guards reflect them immediately
+            payload.pages?.show?.forEach(pageId => set('page', pageId, 'visible', true))
+            payload.pages?.hide?.forEach(pageId => set('page', pageId, 'visible', false))
+            payload.pages?.disable?.forEach(pageId => set('page', pageId, 'disabled', true))
+            payload.pages?.enable?.forEach(pageId => set('page', pageId, 'disabled', false))
 
             let navigation = Promise.resolve()
             if ('page' in payload) {
@@ -133,12 +141,6 @@ export default {
                 }
             }
 
-            // Pages
-            payload.pages?.show?.forEach(pageId => set('page', pageId, 'visible', true))
-            payload.pages?.hide?.forEach(pageId => set('page', pageId, 'visible', false))
-            payload.pages?.disable?.forEach(pageId => set('page', pageId, 'disabled', true))
-            payload.pages?.enable?.forEach(pageId => set('page', pageId, 'disabled', false))
-
             // Tabs, stored as a list of hidden tab ids on their page
             const setTabVisibility = ({ page, tab }, visible) => {
                 if (!vue.pages?.[page]) {
@@ -152,6 +154,12 @@ export default {
 
             // dialog groups only exist on their own page, so let a page change render first
             await navigation.catch(() => {})
+            if (vue.$route.meta?.id && vue.pages?.[vue.$route.meta.id]?.disabled) {
+                const fallback = getFirstEnabledPage(vue.pages)
+                if (fallback?.route?.path) {
+                    await vue.$router.push(fallback.route.path).catch(() => {})
+                }
+            }
             await this.$nextTick()
 
             // Groups

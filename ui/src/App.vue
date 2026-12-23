@@ -47,6 +47,7 @@ import PWABadge from './components/PWABadge.vue'
 import DashboardLoading from './components/loading.vue'
 import DebugView from './debug/Debug.vue' // import the Debug View for a Dashboard
 import layouts from './layouts/index.mjs' // import all layouts
+import { getFirstEnabledPage } from './util/page-routing.js'
 import { importExternalComponent } from './util.mjs'
 import widgetComponents from './widgets/index.mjs' // import all Vue Widget Components\
 
@@ -245,18 +246,16 @@ export default {
             })
 
             if (payload.pages && Object.values(payload.pages).length > 0) {
-                const defaultPage = Object.values(payload.pages).sort((a, b) => a.order - b.order)[0]
-                // add catch all - this ensures we navigate to _something_ when the app loads
-                // default to the first page added (for now)
-                this.$router?.addRoute({
-                    path: '/:pathMatch(.*)*',
-                    redirect: payload.dashboards[defaultPage.ui].path + defaultPage.path
-                })
+                const defaultPage = getFirstEnabledPage(payload.pages) || Object.values(payload.pages).filter(p => p.type !== 'ui-link').sort((a, b) => a.order - b.order)[0]
+                if (defaultPage && payload.dashboards[defaultPage.ui]) {
+                    // add catch all - this ensures we navigate to _something_ when the app loads
+                    // default to the first enabled page (or first page if all are disabled)
+                    this.$router?.addRoute({
+                        path: '/:pathMatch(.*)*',
+                        redirect: (payload.dashboards[defaultPage.ui].path + defaultPage.path).replace(/\/\//g, '/')
+                    })
+                }
             }
-
-            // if this is the first time we load the Dashboard, the router hasn't registered the current route properly,
-            // so best we just navigate to the existing URL to let router catch up
-            this.$router.push(this.$route.fullPath)
 
             // loop over the widgets defined in Node-RED,
             // map their respective Vue component for rendering on a page
@@ -280,12 +279,24 @@ export default {
                 }
             })
 
-            // store this data in our VueX store for access across the app
+            // store this data in our VueX store before navigating so router guards see the latest page state
             this.$store.commit('ui/dashboards', payload.dashboards)
             this.$store.commit('ui/pages', payload.pages)
             this.$store.commit('ui/groups', payload.groups)
             this.$store.commit('ui/widgets', payload.widgets)
             this.$store.commit('ui/themes', payload.themes)
+
+            // if this is the first time we load the Dashboard, the router hasn't registered the current route properly,
+            // so best we just navigate to the existing URL to let router catch up (or redirect off a disabled page)
+            const currentPage = this.$route.meta?.id ? payload.pages?.[this.$route.meta.id] : null
+            if (currentPage?.disabled) {
+                const fallback = getFirstEnabledPage(payload.pages)
+                if (fallback?.route?.path) {
+                    this.$router.push(fallback.route.path)
+                }
+            } else {
+                this.$router.push(this.$route.fullPath)
+            }
 
             for (const key in payload.themes) {
                 // check if "Default Theme" theme exists
