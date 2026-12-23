@@ -100,7 +100,7 @@ export default {
     },
     created () {
         // can't do this in setup as we are using custom onInput function that needs access to 'this'
-        this.$dataTracker(this.id, this.onInput, null, this.onDynamicProperties)
+        this.$dataTracker(this.id, this.onInput, this.onLoad, this.onDynamicProperties)
     },
     mounted () {
         this.reset()
@@ -150,7 +150,7 @@ export default {
             this.$refs.form.reset()
         },
         validate () {
-            this.$refs.form.validate()
+            this.$refs.form?.validate()
         },
         rules (row) {
             if (row.required) {
@@ -166,8 +166,17 @@ export default {
         formattedLabel (row) {
             return row.required ? `* ${row.label}` : row.label
         },
+        onLoad (msg) {
+            if (msg) {
+                this.$store.commit('data/bind', {
+                    widgetId: this.id,
+                    msg
+                })
+                this.onInput(msg)
+            }
+        },
         onInput (msg) {
-            if (msg.payload) {
+            if (msg?.payload && typeof msg.payload === 'object') {
                 const payload = msg.payload
                 for (const key in payload) {
                     const row = this.options.find(opt => opt.key === key)
