@@ -1,7 +1,7 @@
 <template>
     <v-radio-group
         v-model="value" class="nrdb-ui-radio-group" :disabled="!state.enabled"
-        :class="'nrdb-ui-radio-group--cols-' + columns + ' ' + className"
+        :class="'nrdb-ui-radio-group--cols-' + columns"
         variant="outlined" hide-details="auto"
         @update:model-value="onChange"
     >

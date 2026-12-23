@@ -3,7 +3,6 @@
         <v-progress-linear
             v-model="value"
             :disabled="!state.enabled"
-            :class="className"
             :color="color || 'primary'"
             :height="'100%'"
         >

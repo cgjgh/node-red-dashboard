@@ -1,6 +1,6 @@
 <template>
     <div class="nrdb-ui-chart-container">
-        <div ref="chart" :class="className" class="nrdb-ui-chart" />
+        <div ref="chart" class="nrdb-ui-chart" />
         <div v-if="radialChart && !hasData" class="nrdb-ui-chart-placeholder">No Data</div>
     </div>
 </template>

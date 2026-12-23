@@ -93,8 +93,7 @@ export default {
         computedClass () {
             return {
                 ...(this.layout && { [`nrdb-ui-switch--${this.layout}`]: true }),
-                'nrdb-nolabel': !this.label,
-                [this.className]: !!this.className
+                'nrdb-nolabel': !this.label
             }
         },
         color () {
