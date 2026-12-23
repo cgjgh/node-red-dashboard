@@ -6,6 +6,9 @@ props:
     Label:
         description: The text shown to the left of the dropdown.  Html content is allowed.
         dynamic: true
+    Tooltip:
+        description: The text shown when hovering over the dropdown.
+        dynamic: true
     Options:
         description: A list of the options available in the dropdown. Each row defines a 'label' (shown in the dropdown) and `value` (emitted on selection) property.
         dynamic: true
@@ -25,6 +28,9 @@ props:
 dynamic:
     Label:
         payload: msg.ui_update.label
+        structure: ["String"]
+    Tooltip:
+        payload: msg.ui_update.tooltip
         structure: ["String"]
     Options:
         payload: msg.ui_update.options

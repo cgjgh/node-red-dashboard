@@ -1,6 +1,8 @@
 const helper = require('node-red-node-test-helper')
 const should = require('should')
 
+const statestore = require('../../../nodes/store/state.js')
+
 // load test 1 standard test data (base, page, group, theme, slider)
 const { testData1 } = require('../fixtures/index.js')
 const { verifyFlowLoaded } = require('../utils.js')
@@ -147,5 +149,19 @@ describe('ui-dropdown node', function () {
                 payload: 'a'
             })
         })
+    })
+
+    it('should store and clear msg.ui_update.tooltip in statestore (#385)', async function () {
+        await helper.load(nodeImports, flow)
+        verifyFlowLoaded(helper, flow)
+
+        const base = helper.getNode('config-ui-base')
+        const widget = base.ui.widgets.get('node-ui-dropdown')
+
+        widget.hooks.beforeSend({ ui_update: { tooltip: 'Pick one' } })
+        statestore.getProperty('node-ui-dropdown', 'tooltip').should.equal('Pick one')
+
+        widget.hooks.beforeSend({ ui_update: { tooltip: '' } })
+        statestore.getProperty('node-ui-dropdown', 'tooltip').should.equal('')
     })
 })

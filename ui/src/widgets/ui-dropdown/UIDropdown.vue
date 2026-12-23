@@ -1,27 +1,32 @@
 <template>
-    <v-combobox
-        v-if="typeIsComboBox === true" v-model="value" :disabled="!state.enabled" :class="className"
-        :multiple="multiple" :chips="chips" :clearable="clearable" :items="options" item-title="label"
-        item-value="value" variant="outlined" hide-details="auto" auto-select-first
-        :error-messages="options?.length ? '' : 'No options available'" @update:model-value="onChange"
-        @blur="onBlur"
-    >
-        <template #label>
-            <!-- eslint-disable-next-line vue/no-v-html -->
-            <span v-html="label" />
+    <v-tooltip :text="tooltip" :disabled="!tooltip?.length" location="bottom">
+        <!-- eslint-disable-next-line vue/no-template-shadow -->
+        <template #activator="{ props: activatorProps }">
+            <v-combobox
+                v-if="typeIsComboBox === true" v-model="value" v-bind="activatorProps" :disabled="!state.enabled" :class="className"
+                :multiple="multiple" :chips="chips" :clearable="clearable" :items="options" item-title="label"
+                item-value="value" variant="outlined" hide-details="auto" auto-select-first
+                :error-messages="options?.length ? '' : 'No options available'" @update:model-value="onChange"
+                @blur="onBlur"
+            >
+                <template #label>
+                    <!-- eslint-disable-next-line vue/no-v-html -->
+                    <span v-html="label" />
+                </template>
+            </v-combobox>
+            <v-select
+                v-else v-model="value" v-bind="activatorProps" :disabled="!state.enabled" :class="className" :multiple="multiple"
+                :chips="chips" :clearable="clearable" :items="options" item-title="label" item-value="value" variant="outlined"
+                hide-details="auto" :error-messages="options?.length ? '' : 'No options available'"
+                @update:model-value="onChange" @blur="onBlur"
+            >
+                <template #label>
+                    <!-- eslint-disable-next-line vue/no-v-html -->
+                    <span v-html="label" />
+                </template>
+            </v-select>
         </template>
-    </v-combobox>
-    <v-select
-        v-else v-model="value" :disabled="!state.enabled" :class="className" :multiple="multiple"
-        :chips="chips" :clearable="clearable" :items="options" item-title="label" item-value="value" variant="outlined"
-        hide-details="auto" :error-messages="options?.length ? '' : 'No options available'"
-        @update:model-value="onChange" @blur="onBlur"
-    >
-        <template #label>
-            <!-- eslint-disable-next-line vue/no-v-html -->
-            <span v-html="label" />
-        </template>
-    </v-select>
+    </v-tooltip>
 </template>
 
 <script>
@@ -80,6 +85,9 @@ export default {
             // Sanetize the html to avoid XSS attacks
             return DOMPurify.sanitize(this.getProperty('label'))
         },
+        tooltip: function () {
+            return this.getProperty('tooltip')
+        },
         typeIsComboBox: function () {
             return this.props.typeIsComboBox ?? true
         }
@@ -123,6 +131,7 @@ export default {
 
             if (updates) {
                 this.updateDynamicProperty('label', updates.label)
+                this.updateDynamicProperty('tooltip', updates.tooltip)
                 this.updateDynamicProperty('multiple', updates.multiple)
                 this.updateDynamicProperty('chips', updates.chips)
                 this.updateDynamicProperty('clearable', updates.clearable)

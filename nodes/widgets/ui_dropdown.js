@@ -30,6 +30,10 @@ module.exports = function (RED) {
                         // dynamically set "msgTrigger" property
                         statestore.set(group.getBase(), node, msg, 'msgTrigger', update.msgTrigger)
                     }
+                    if (typeof update.tooltip !== 'undefined') {
+                        // dynamically set "tooltip" property
+                        statestore.set(group.getBase(), node, msg, 'tooltip', update.tooltip)
+                    }
                 }
                 if (msg.options) {
                     // backward compatibility support
