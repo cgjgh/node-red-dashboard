@@ -106,48 +106,59 @@ export default {
         this.reset()
     },
     methods: {
-        onSubmit: function () {
+        async onSubmit (event) {
+            // Vuetify passes a thenable SubmitEventPromise whose validate() runs asynchronously;
+            // wait for it to settle before resetting so validation does not run against cleared fields
+            if (event && typeof event.then === 'function') {
+                const result = await event
+                if (result && result.valid === false) {
+                    return
+                }
+            }
+
             const options = this.options
-            // Clear unused keys from `input`, to prevent sending old keys on next submit
+            // Clear unused keys from `payload`, to prevent sending old keys on next submit
             const allowed = options.map(opt => opt.key)
-            this.input = Object.keys(this.input)
+            const payload = Object.keys(this.input)
                 .filter(key => allowed.includes(key))
                 .reduce((obj, key) => {
-                    return {
-                        ...obj,
-                        [key]: this.input[key]
-                    }
+                    obj[key] = this.input[key]
+                    return obj
                 }, {})
             // Prevent sending null for switch and checkbox, if type number send as Number or null if nothing present on text field and if other fields not present, send empty string
             options.forEach(opt => {
                 if (opt.type === 'checkbox' || opt.type === 'switch') {
-                    if (typeof (this.input[opt.key]) === 'undefined' || this.input[opt.key] === null) {
-                        this.input[opt.key] = false
+                    if (typeof (payload[opt.key]) === 'undefined' || payload[opt.key] === null) {
+                        payload[opt.key] = false
                     }
                 } else if (opt.type === 'multiselect') {
-                    this.input[opt.key] = toMultiValue(this.input[opt.key])
+                    payload[opt.key] = toMultiValue(payload[opt.key])
                 } else if (opt.type === 'number') {
-                    this.input[opt.key] = toNumberValue(this.input[opt.key])
+                    payload[opt.key] = toNumberValue(payload[opt.key])
                 } else {
-                    if (typeof (this.input[opt.key]) === 'undefined' || this.input[opt.key] === null) {
-                        this.input[opt.key] = ''
+                    if (typeof (payload[opt.key]) === 'undefined' || payload[opt.key] === null) {
+                        payload[opt.key] = ''
                     }
                 }
             })
 
+            if (!this.props.resetOnSubmit) {
+                this.input = payload
+            }
+
             this.$socket.emit('widget-action', this.id, {
-                payload: this.input,
+                payload,
                 _event: 'submit'
             })
             if (this.props.resetOnSubmit) {
-                this.reset()
+                await this.reset()
             }
         },
         clear () {
             this.reset()
         },
         reset () {
-            this.$refs.form.reset()
+            return this.$refs.form.reset()
         },
         validate () {
             this.$refs.form.validate()
