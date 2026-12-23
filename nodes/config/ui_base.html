@@ -2402,6 +2402,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
         try {
             refreshBusy = true
             if (RED._db2debug) { console.log('dashboard 2: ui_base.html: refreshSidebarEditors ()') }
+            const scrollTop = sidebar.scrollTop()
             const layoutOrderDiv = $('.nrdb2-layout-order-editor')
             const themesDiv = $('.nrdb2-themes-editor')
             // empty the list if any items exist
@@ -2417,6 +2418,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
 
             // finally, re-sync the display level and restore the items the user expanded/collapsed
             updateLayoutVisibility(layoutDisplayLevel)
+            sidebar.scrollTop(scrollTop)
         } finally {
             refreshBusy = false
         }
@@ -2455,6 +2457,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
         if (refreshBusy) {
             return
         }
+        const scrollTop = sidebar.scrollTop()
         sidebar.empty()
 
         // UI Base Header
@@ -2506,6 +2509,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
                 buildClientConstraintsEditor(base, cConstraintsContent)
             }
         })
+        sidebar.scrollTop(scrollTop)
     }
 
     /**
