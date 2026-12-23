@@ -149,7 +149,7 @@ export default {
             return classes.join(' ')
         },
         getGroupWidgets (groupId) {
-            // get widgets for this group (sorted by layout.order)
+            // widgetsByGroup already returns widgets in display order, keeping subflow units contiguous
             const widgets = this.widgetsByGroup(groupId)
                 // only show the widgets that haven't had their "visible" property set to false
                 .filter((g) => {
@@ -157,9 +157,6 @@ export default {
                         return g.visible && g.groupType !== 'dialog'
                     }
                     return true
-                })
-                .sort((a, b) => {
-                    return a?.layout?.order - b?.layout?.order
                 })
             return widgets
         },
