@@ -17,7 +17,7 @@
 
         <v-main :class="{'nrdb-edit-mode': editMode}">
             <v-navigation-drawer
-                v-if="effectiveNavigationStyle !== 'hidden'"
+                v-if="!['none', 'hidden'].includes(effectiveNavigationStyle)"
                 v-model="drawer"
                 :rail="rail"
                 :rail-width="68"
@@ -236,6 +236,10 @@ export default {
 
                 if (['icon'].includes(this.effectiveNavigationStyle)) {
                     this.rail = true
+                }
+
+                if (['none', 'hidden'].includes(this.effectiveNavigationStyle)) {
+                    this.drawer = false
                 }
             }
         },
