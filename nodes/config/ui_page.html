@@ -48,6 +48,19 @@
         function c_ (x) {
             return RED._('@flowfuse/node-red-dashboard/ui-page:ui-page.' + x)
         }
+        let editingPageId = null
+
+        function normalizePagePath (path) {
+            if (path === -1 || path === undefined || path === null) {
+                return ''
+            }
+            const trimmed = String(path).trim()
+            if (!trimmed) {
+                return ''
+            }
+            const collapsed = trimmed.replace(/\/+/g, '/')
+            return collapsed.replace(/\/+$/, '')
+        }
         RED.nodes.registerType('ui-page', {
             category: 'config',
             defaults: {
@@ -62,7 +75,27 @@
                 },
                 path: {
                     value: -1,
-                    required: false
+                    required: false,
+                    validate: function (v) {
+                        if (v === -1) {
+                            return true
+                        }
+                        const normalizedPath = normalizePagePath(v)
+                        const uiInput = $('#node-config-input-ui')
+                        const currentUi = (editingPageId === this.id && uiInput.length) ? uiInput.val() : this.ui
+                        let isUnique = true
+                        RED.nodes.eachConfig((cNode) => {
+                            if (cNode.type === 'ui-page' && cNode.id !== this.id && cNode.path !== -1) {
+                                if (currentUi && cNode.ui && cNode.ui !== currentUi) {
+                                    return
+                                }
+                                if (normalizePagePath(cNode.path) === normalizedPath) {
+                                    isUnique = false
+                                }
+                            }
+                        })
+                        return isUnique
+                    }
                 },
                 icon: {
                     value: 'home',
@@ -101,16 +134,31 @@
             },
             oneditprepare: function () {
                 const node = this
+                editingPageId = this.id
 
                 if (this.path === -1) {
-                // we have no path set yet
-                    let pageCount = 0
+                    // we have no path set yet
+                    const usedPaths = new Set()
+                    const currentUi = $('#node-config-input-ui').val() || this.ui
                     RED.nodes.eachConfig((cNode) => {
-                        pageCount += cNode.type === 'ui-page' ? 1 : 0
+                        if (cNode.type === 'ui-page' && cNode.id !== this.id && cNode.path !== -1) {
+                            if (currentUi && cNode.ui && cNode.ui !== currentUi) {
+                                return
+                            }
+                            usedPaths.add(normalizePagePath(cNode.path))
+                        }
                     })
-                    this.path = '/page' + (pageCount + 1)
+                    let pageNum = 1
+                    while (usedPaths.has('/page' + pageNum)) {
+                        pageNum++
+                    }
+                    this.path = '/page' + pageNum
                     $('#node-config-input-path').val(this.path)
                 }
+
+                $('#node-config-input-ui').on('change', function () {
+                    $('#node-config-input-path').trigger('change')
+                })
 
                 $('#node-config-input-layout').typedInput({
                     type: 'layout',
@@ -363,6 +411,19 @@
                     }
                     node.breakpoints.push(breakpoint)
                 })
+                if (editingPageId === this.id) {
+                    editingPageId = null
+                }
+            },
+            oneditcancel: function () {
+                if (editingPageId === this.id) {
+                    editingPageId = null
+                }
+            },
+            oneditdelete: function () {
+                if (editingPageId === this.id) {
+                    editingPageId = null
+                }
             },
             label: function () {
                 const baseNode = RED.nodes.node(this.ui)
