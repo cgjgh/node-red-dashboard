@@ -218,7 +218,7 @@ export default {
                     // re-write base path in case of proxy & httpNodeRoot
                     const route = (this.setup.basePath + page.path).replace(/\/\//g, '/')
 
-                    const routeName = 'Page:' + page.name
+                    const routeName = 'Page:' + page.id
                     let title = page.name
                     const headerStyle = payload.dashboards[page.ui].headerContent
                     if (headerStyle === 'dashboard') {

@@ -8,7 +8,7 @@ async function uiAction (vm, type, target) {
         .sort((a, b) => a.order - b.order)
     const goTo = async (page) => {
         if (page && page.id !== $route.meta.id) {
-            await $router.push({ name: `Page:${page.name}` })
+            await $router.push({ name: `Page:${page.id}` })
         }
     }
     try {

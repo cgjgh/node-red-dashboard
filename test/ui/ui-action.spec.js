@@ -31,11 +31,25 @@ describe('uiAction', function () {
         it('goes to a page by id', async function () {
             const { vm, calls } = fakeVm()
             await uiAction(vm, 'navigate', 'c')
-            calls.pushed.should.eql(['Page:C'])
+            calls.pushed.should.eql(['Page:c'])
+        })
+
+        it('distinguishes pages that share the same name', async function () {
+            const dupPages = {
+                p1: { id: 'p1', type: 'ui-page', name: 'Home', order: 1 },
+                p2: { id: 'p2', type: 'ui-page', name: 'Home', order: 2 }
+            }
+            const first = fakeVm({ pageList: dupPages, current: 'p1' })
+            await uiAction(first.vm, 'navigate', 'p2')
+            first.calls.pushed.should.eql(['Page:p2'])
+
+            const second = fakeVm({ pageList: dupPages, current: 'p2' })
+            await uiAction(second.vm, 'navigate', '_next')
+            second.calls.pushed.should.eql(['Page:p1'])
         })
 
         it('goes to the next and previous pages, wrapping around', async function () {
-            for (const [current, target, expected] of [['a', '_next', 'Page:B'], ['d', '_next', 'Page:A'], ['a', '_prev', 'Page:D'], ['c', '_prev', 'Page:B']]) {
+            for (const [current, target, expected] of [['a', '_next', 'Page:b'], ['d', '_next', 'Page:a'], ['a', '_prev', 'Page:d'], ['c', '_prev', 'Page:b']]) {
                 const { vm, calls } = fakeVm({ current })
                 await uiAction(vm, 'navigate', target)
                 calls.pushed.should.eql([expected])
@@ -51,26 +65,26 @@ describe('uiAction', function () {
             }
             const next = fakeVm({ pageList, current: 'a' })
             await uiAction(next.vm, 'navigate', '_next')
-            next.calls.pushed.should.eql(['Page:D'])
+            next.calls.pushed.should.eql(['Page:d'])
 
             const wrap = fakeVm({ pageList, current: 'd' })
             await uiAction(wrap.vm, 'navigate', '_next')
-            wrap.calls.pushed.should.eql(['Page:A'])
+            wrap.calls.pushed.should.eql(['Page:a'])
 
             const prev = fakeVm({ pageList, current: 'a' })
             await uiAction(prev.vm, 'navigate', '_prev')
-            prev.calls.pushed.should.eql(['Page:D'])
+            prev.calls.pushed.should.eql(['Page:d'])
         })
 
         it('goes to the first or last page from a page that is not in the list', async function () {
             const pageList = { ...pages, b: { ...pages.b, visible: false } }
             const next = fakeVm({ pageList, current: 'b' })
             await uiAction(next.vm, 'navigate', '_next')
-            next.calls.pushed.should.eql(['Page:A'])
+            next.calls.pushed.should.eql(['Page:a'])
 
             const prev = fakeVm({ pageList, current: 'b' })
             await uiAction(prev.vm, 'navigate', '_prev')
-            prev.calls.pushed.should.eql(['Page:D'])
+            prev.calls.pushed.should.eql(['Page:d'])
         })
 
         it('goes back when there is an earlier dashboard page', async function () {
@@ -97,7 +111,7 @@ describe('uiAction', function () {
         it('goes to the dialog page, then opens it', async function () {
             const { vm, calls } = fakeVm({ groups })
             await uiAction(vm, 'popup', 'dlg')
-            calls.pushed.should.eql(['Page:C'])
+            calls.pushed.should.eql(['Page:c'])
             calls.commits.should.have.length(1)
             calls.commits[0].should.containEql({ item: 'group', itemId: 'dlg', property: 'showDialog' })
             calls.commits[0].value.should.match(/^true-\d+$/)

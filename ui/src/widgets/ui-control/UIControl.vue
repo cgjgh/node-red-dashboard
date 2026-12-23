@@ -61,75 +61,55 @@ export default {
 
             let navigation = Promise.resolve()
             if ('page' in payload) {
-                let page = payload.tab || payload.page
+                const page = payload.tab ?? payload.page
                 const query = payload.query
                 const pages = Object.values(this.pages).sort((a, b) => {
                     return a.order - b.order
                 })
+                let targetPage = null
                 if (typeof page === 'number') {
                     // we have a number, which should link to an index of the page, i.e. 0 = first page, etc.
                     if (page < 0 || page > pages.length - 1) {
                         // out of range
                         console.error('ui-control: page index out of range')
                         return
-                    } else {
-                        // navigate to the tab/page
-                        try {
-                            navigation = this.$router.push({ name: `Page:${pages[page].name}` })
-                        } catch (err) {
-                            console.error(err)
-                        }
                     }
+                    targetPage = pages[page]
                 } else if (typeof page === 'string') {
                     // get current index of existing page
                     const index = pages.findIndex((p) => {
                         return p.id === this.$route.meta.id
                     })
-                    // we have a string, which should link to a page name
                     if (page === '') {
                         // refresh the current view
                         this.$router.go()
                         return
+                    } else if (page === '+1') {
+                        // get next page
+                        targetPage = pages.length === index + 1 ? pages[0] : pages[index + 1]
+                    } else if (page === '-1') {
+                        // get previous page
+                        targetPage = index <= 0 ? pages[pages.length - 1] : pages[index - 1]
                     } else {
-                        if (page === '+1') {
-                            // get next page
-                            if (pages.length === index + 1) {
-                                // we are on the last page, so go to the first page
-                                page = pages[0].name
-                            } else {
-                                // we are not on the last page, so go to the next page
-                                page = pages[index + 1].name
-                            }
-                        } else if (page === '-1') {
-                            // get next page
-                            if (index === 0) {
-                                // we are on the last page, so go to the first page
-                                page = pages[pages.length - 1].name
-                            } else {
-                                // we are not on the last page, so go to the next page
-                                page = pages[index - 1].name
-                            }
-                        }
-                        // navigate to the tab/page
-                        try {
-                            navigation = this.$router.push({ name: `Page:${page}` })
-                        } catch (err) {
-                            console.error(err)
-                        }
+                        targetPage = this.pages[page] || pages.find((p) => p.name === page)
                     }
                 } else {
                     // we don't support any other types
                     console.error('ui-control: page must be a string or number')
                     return
                 }
-                // navigate to the tab/page
-                try {
-                    navigation = this.$router.push({
-                        name: `Page:${page}`,
-                        query
-                    })
-                } catch (err) {
-                    console.error(err)
+                if (!targetPage) {
+                    console.error(`ui-control: page '${page}' not found`)
+                } else {
+                    // navigate to the tab/page
+                    try {
+                        navigation = this.$router.push({
+                            name: targetPage.route?.name || `Page:${targetPage.id}`,
+                            query
+                        })
+                    } catch (err) {
+                        console.error(err)
+                    }
                 }
             }
 
