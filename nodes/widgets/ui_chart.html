@@ -120,7 +120,7 @@
                 pointShape: { value: 'circle' },
                 pointRadius: { value: 4 },
                 showLegend: { value: true },
-                removeOlder: { value: 1, validate: RED.validators.number(), required: true },
+                removeOlder: { value: 1, validate: function (value) { return numberValidator(value, true) } },
                 removeOlderUnit: { value: '3600', required: true },
                 removeOlderPoints: { value: '', validate: function (value) { return numberValidator(value, true) } },
                 colors: { value: ['#0095FF', '#FF0000', '#FF7F0E', '#2CA02C', '#A347E1', '#D62728', '#FF9896', '#9467BD', '#C5B0D5'] },
