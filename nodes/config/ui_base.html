@@ -739,6 +739,10 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
         RED.view.redraw()
     }
 
+    function isEnvVarReference (val) {
+        return typeof val === 'string' && /^\$\{.+\}$/.test(val.trim())
+    }
+
     function checkDuplicateUiBases () {
         // check how many ui-bases we have and trim if already too many
         const bases = []
@@ -761,13 +765,15 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
             const baseId = bases[0].id
             // loop over pages and re-map the ui-base to the only ui-base available
             pages.forEach((page) => {
-                page.ui = baseId
+                if (!isEnvVarReference(page.ui)) {
+                    page.ui = baseId
+                }
             })
 
             RED.nodes.eachNode((node) => {
                 if (node.type.startsWith('ui-')) {
                     // check if the widgets are ui-scoped, and have a ui set to the removed ui-base nodes
-                    if (node.ui && node.ui !== '' && node.ui !== baseId) {
+                    if (node.ui && node.ui !== '' && node.ui !== baseId && !isEnvVarReference(node.ui)) {
                         node.ui = baseId
                     }
                 }

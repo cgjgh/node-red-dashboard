@@ -61,6 +61,14 @@ module.exports = function (RED) {
             page.register(null, node, config, evts)
         } else if (ui) {
             ui.register(null, null, node, config, evts)
+        } else if (config.group) {
+            node.warn(`Unable to find configured ui-group: ${config.group}`)
+        } else if (config.page) {
+            node.warn(`Unable to find configured ui-page: ${config.page}`)
+        } else if (config.ui) {
+            node.warn(`Unable to find configured ui-base: ${config.ui}`)
+        } else {
+            node.warn('No group, page, or ui-base configured')
         }
     }
 
