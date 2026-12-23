@@ -752,6 +752,18 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
         // and keep the oldest ones
         while (bases.length > 1) {
             const n = bases.pop()
+            if (Array.isArray(n.acceptsClientConfig) && n.acceptsClientConfig.length > 0) {
+                const kept = bases[0]
+                const existing = Array.isArray(kept.acceptsClientConfig)
+                    ? kept.acceptsClientConfig
+                    : ['ui-notification', 'ui-control']
+                const merged = Array.from(new Set([...existing, ...n.acceptsClientConfig]))
+                if (!Array.isArray(kept.acceptsClientConfig) || merged.length !== existing.length) {
+                    kept.acceptsClientConfig = merged
+                    kept.dirty = true
+                    kept.changed = true
+                }
+            }
             if (RED._db2debug) { console.log('ui-base removed', n) }
             RED.nodes.remove(n.id)
             RED.nodes.dirty(true)
