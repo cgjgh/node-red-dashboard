@@ -316,6 +316,15 @@ describe('ui-table node', function () {
             statestore.getProperty('node-ui-table', 'visible').should.equal(true)
             statestore.getProperty('node-ui-table', 'class').should.equal('new-class')
         })
+        it('dynamically updates and clears label via msg.ui_update.label (#2009)', async function () {
+            await helper.load(nodeImports, flow)
+            verifyFlowLoaded(helper, flow)
+            const node = helper.getNode('node-ui-table')
+            node.receive({ ui_update: { label: 'Live Table' } })
+            statestore.getProperty('node-ui-table', 'label').should.equal('Live Table')
+            node.receive({ ui_update: { label: '' } })
+            statestore.getProperty('node-ui-table', 'label').should.equal('')
+        })
     })
 
     describe('datastore', function () {
@@ -424,6 +433,18 @@ describe('ui-table node', function () {
             existingData.should.be.an.Object()
             existingData.payload.should.be.an.Array().and.have.length(1)
             existingData.payload[0].should.deepEqual({ col1: 'r1c1', col2: 'r1c2' })
+        })
+        it('preserves existing rows when receiving a label-only ui_update message (#2009)', async function () {
+            const updatedFlow = JSON.parse(JSON.stringify(flow))
+            updatedFlow[0].action = 'replace'
+            await helper.load(nodeImports, updatedFlow)
+            verifyFlowLoaded(helper, updatedFlow)
+            const node = helper.getNode('node-ui-table')
+            node.receive({ payload: [{ col1: 'r1c1', col2: 'r1c2' }] })
+            node.receive({ ui_update: { label: 'Updated Title' } })
+            statestore.getProperty('node-ui-table', 'label').should.equal('Updated Title')
+            const existingData = datastore.get('node-ui-table')
+            existingData.payload.should.deepEqual([{ col1: 'r1c1', col2: 'r1c2' }])
         })
     })
 })

@@ -3,7 +3,9 @@ description: Display and manage complex datasets with ease using the ui-table wi
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
     Size: Controls the width of the button with respect to the parent group. Maximum value is the width of the group.
-    Label: The text shown above the table, labelling what the table is showing.
+    Label:
+        description: The text shown above the table, labelling what the table is showing.
+        dynamic: true
     Max Rows: Defines the maximum number of data-rows to render in the table. Excess rows will be available through pagination control. Set to "0" for no pagination.
     Action: Determines what happens when new data arrives. "Append" adds the new rows to the existing rows, "Replace" replaces all existing rows with the new rows.
     Unique Key: Only used when "Action" is "Append". The name of a property that uniquely identifies each row (e.g. "id"). Incoming rows that match an existing row on this property will replace that row instead of being appended. See <a href="#updating-rows">Updating Rows</a>.
@@ -14,6 +16,9 @@ props:
     Deselect: If checked, then the selected rows will be deselected automatically when the rows are replaced by other rows.
     Columns: If "Auto Columns" is false, then these columns are used when rendering the table instead.
 dynamic:
+    Label:
+        payload: msg.ui_update.label
+        structure: ["String"]
     Class:
         payload: msg.class
         structure: ["String"]

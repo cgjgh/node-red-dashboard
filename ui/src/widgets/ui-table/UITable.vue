@@ -1,6 +1,6 @@
 <template>
     <div class="nrdb-ui-table-wrapper">
-        <label v-if="props.label" ref="title" class="nrdb-ui-table-title">{{ props.label }}</label>
+        <label v-if="label" ref="title" class="nrdb-ui-table-title">{{ label }}</label>
         <v-text-field
             v-if="props.showSearch"
             v-model="search"
@@ -79,6 +79,9 @@ export default {
     },
     computed: {
         ...mapState('data', ['messages']),
+        label () {
+            return this.getProperty('label')
+        },
         headers () {
             if (this.props.autocols) {
                 if (this.localData?.length) {
@@ -153,7 +156,7 @@ export default {
         }
     },
     created () {
-        this.$dataTracker(this.id, this.onMsgInput, this.onLoad)
+        this.$dataTracker(this.id, this.onMsgInput, this.onLoad, this.onDynamicProperties)
     },
     mounted () {
         this.updateIsMobile()
@@ -171,7 +174,17 @@ export default {
             }
             return value
         },
+        onDynamicProperties (msg) {
+            const updates = msg.ui_update
+            if (!updates) {
+                return
+            }
+            this.updateDynamicProperty('label', updates.label)
+        },
         onMsgInput (msg) {
+            if (typeof msg?.payload === 'undefined') {
+                return
+            }
             const value = this.formatPayload(msg?.payload)
             if (this.props.action === 'append') {
                 if (value && value?.length > 0) {
@@ -202,7 +215,11 @@ export default {
         },
         onLoad (history) {
             this.localData = []
-            this.onMsgInput(history)
+            if (history && typeof history.payload !== 'undefined') {
+                this.onMsgInput(history)
+            } else {
+                this.calculatePaginatedRows()
+            }
         },
         calculatePaginatedRows () {
             if (this.itemsPerPage > 0) {

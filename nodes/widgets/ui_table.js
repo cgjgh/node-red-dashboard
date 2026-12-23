@@ -1,4 +1,5 @@
 const datastore = require('../store/data.js')
+const statestore = require('../store/state.js')
 
 /**
  * Append `incoming` rows to `existing` rows. When `uniqueKey` is set, any
@@ -77,6 +78,12 @@ module.exports = function (RED) {
             group.register(node, config, {
                 onAction: true,
                 onInput: function (msg) {
+                    if (msg?.ui_update && typeof msg.ui_update.label !== 'undefined') {
+                        statestore.set(base, node, msg, 'label', msg.ui_update.label)
+                    }
+                    if (typeof msg?.payload === 'undefined') {
+                        return
+                    }
                     const existingData = datastore.get(node.id) || []
                     const formatPayload = (value) => {
                         if (value !== null && typeof value !== 'undefined') {
