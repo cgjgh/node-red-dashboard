@@ -1482,6 +1482,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
         }
 
         // ordered list of groups to live within a container (e.g. page list item)
+        let populatingGroups = true
         const groupsOL = $('<ol>', { class: 'nrdb2-sb-group-list', 'data-page': pageId, 'data-tab': tabId }).appendTo(container).editableList({
             sortable: '.nrdb2-sb-groups-list-header',
             addButton: false,
@@ -1534,12 +1535,12 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
                 addRowActions(actions, group, widgetsOL)
                 addRowStateOptions(actions, group)
 
-                const events = []
-                if (tabId === undefined) {
+                if (!populatingGroups && tabId === undefined) {
+                    const events = []
                     updateItemOrder(groupsOL.editableList('items'), events)
+                    // add our changes to NR history and trigger whether or not we need to redeploy
+                    recordEvents(events)
                 }
-                // add our changes to NR history and trigger whether or not we need to redeploy
-                recordEvents(events)
             },
             sortItems: function (items) {
                 if (tabId !== undefined) {
@@ -1586,6 +1587,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
             if (RED._db2debug) { if (RED._db2debug) { console.log('dashboard 2: ui_base.html: addGroupOrderingList: adding group', group) } }
             groupsOL.editableList('addItem', group)
         })
+        populatingGroups = false
 
         // Set localized content for empty lists -- TODO: localized properly?
         const localizedEmptyText = c_('label.empty')
@@ -1709,6 +1711,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
      */
     function addWidgetToList (groupId, container, widgets) {
         // ordered list of groups to live within a container (e.g. page list item)
+        let populatingWidgets = true
         const widgetsOL = $('<ol>', { class: 'nrdb2-sb-widget-list' }).appendTo(container).editableList({
             sortable: '.nrdb2-sb-widgets-list-header',
             addButton: false,
@@ -1746,10 +1749,12 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
                 const actions = $('<div>', { class: 'nrdb2-sb-list-header-actions' }).appendTo(titleRow)
                 addRowActions(actions, widget, widgetsOL)
 
-                const events = []
-                updateItemOrder(widgetsOL.editableList('items'), events)
-                // add our changes to NR history and trigger whether or not we need to redeploy
-                recordEvents(events)
+                if (!populatingWidgets) {
+                    const events = []
+                    updateItemOrder(widgetsOL.editableList('items'), events)
+                    // add our changes to NR history and trigger whether or not we need to redeploy
+                    recordEvents(events)
+                }
             },
             sortItems: function (items) {
                 // track any changes
@@ -1787,6 +1792,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
         widgets.forEach(function (w) {
             widgetsOL.editableList('addItem', w)
         })
+        populatingWidgets = false
 
         return widgetsOL
     }
@@ -2007,6 +2013,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
             }
         })
 
+        let populatingPages = true
         const pagesOL = $('<ol>', { class: 'nrdb2-sb-pages-list' }).appendTo(divTabs).editableList({
             sortable: '.nrdb2-sb-pages-list-header',
             addButton: false,
@@ -2086,11 +2093,13 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
                     addRowActions(actions, item, groupsOL)
                     addRowStateOptions(actions, item)
                 }
-                // ensure all pages/links have the correct order value
-                const events = []
-                updateItemOrder(pagesOL.editableList('items'), events)
-                // add our changes to NR history and trigger whether or not we need to redeploy
-                recordEvents(events)
+                if (!populatingPages) {
+                    // ensure all pages/links have the correct order value
+                    const events = []
+                    updateItemOrder(pagesOL.editableList('items'), events)
+                    // add our changes to NR history and trigger whether or not we need to redeploy
+                    recordEvents(events)
+                }
             },
             sortItems: function (items) {
                 // runs when an item is explicitly moved in the order
@@ -2121,6 +2130,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
                 pagesOL.editableList('addItem', item)
             }
         })
+        populatingPages = false
 
         // add Unattached Groups to the bottom
         if (unattachedGroups.length > 0) {
