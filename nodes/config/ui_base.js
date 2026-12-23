@@ -123,6 +123,10 @@ module.exports = function (RED) {
 
         // the routes below are only registered once, so they read this setting on each request to follow re-deploys
         uiShared.allowDebugView = config.allowDebugView
+        uiShared.manifest = {
+            name: config.name,
+            appIcon: config.appIcon
+        }
 
         // eventually check if we have routes used, so we can support multiple base UIs
         if (!uiShared.app) {
@@ -236,24 +240,27 @@ module.exports = function (RED) {
                 res.sendFile(path.join(__dirname, '../../dist/index.html'))
             })
 
-            uiShared.app.get('/dashboard/manifest.webmanifest', (req, res) => {
-                const hasAppIcon = (config.appIcon && config.appIcon.trim() !== '')
+            uiShared.app.get(config.path + '/manifest.webmanifest', uiShared.httpMiddleware, (req, res) => {
+                const name = uiShared.manifest?.name
+                const appIcon = uiShared.manifest?.appIcon
+                const hasAppIcon = Boolean(appIcon && appIcon.trim() !== '')
                 const manifest = {
-                    name: config.name,
-                    short_name: config.name,
+                    name,
+                    short_name: name,
                     start_url: './',
                     display: 'standalone',
                     background_color: '#ffffff',
                     lang: 'en',
                     scope: './',
-                    description: config.name,
+                    description: name,
                     icons: [
-                        { src: hasAppIcon ? config.appIcon : 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
-                        { src: hasAppIcon ? config.appIcon : 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-                        { src: hasAppIcon ? config.appIcon : 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-                        { src: hasAppIcon ? config.appIcon : 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+                        { src: hasAppIcon ? appIcon : 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
+                        { src: hasAppIcon ? appIcon : 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+                        { src: hasAppIcon ? appIcon : 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+                        { src: hasAppIcon ? appIcon : 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
                     ]
                 }
+                res.set('Cache-Control', 'no-cache')
                 return res.json(manifest)
             })
 

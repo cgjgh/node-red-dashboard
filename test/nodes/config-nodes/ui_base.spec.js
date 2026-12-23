@@ -423,4 +423,68 @@ describe('ui-base config node', function () {
             deprecationWarnings().should.have.length(0)
         })
     })
+
+    describe('manifest.webmanifest', function () {
+        function flowWithManifest ({ name = 'UI Name', appIcon = '' } = {}) {
+            return testFlow1.map((node) => {
+                if (node.id === 'config-ui-base') {
+                    return { ...node, name, appIcon }
+                }
+                return { ...node }
+            })
+        }
+
+        function getManifest () {
+            const app = helper.getNode('config-ui-base').uiShared.app
+            return new Promise((resolve, reject) => {
+                const server = http.createServer(app).listen(0, '127.0.0.1', () => {
+                    http.get({ host: '127.0.0.1', port: server.address().port, path: '/ui/manifest.webmanifest' }, (res) => {
+                        let data = ''
+                        res.on('data', (chunk) => { data += chunk })
+                        res.on('end', () => {
+                            server.close()
+                            resolve({ status: res.statusCode, headers: res.headers, body: JSON.parse(data) })
+                        })
+                    }).on('error', (err) => {
+                        server.close()
+                        reject(err)
+                    })
+                })
+            })
+        }
+
+        it('should serve manifest.webmanifest at the configured base path with default icons', async function () {
+            await helper.load(nodeImports, flowWithManifest({ name: 'My Custom App' }))
+            const res = await getManifest()
+            res.should.have.property('status', 200)
+            res.headers.should.have.property('cache-control', 'no-cache')
+            res.body.should.have.property('name', 'My Custom App')
+            res.body.should.have.property('short_name', 'My Custom App')
+            res.body.should.have.property('description', 'My Custom App')
+            res.body.icons.map((i) => i.src).should.deepEqual([
+                'pwa-64x64.png',
+                'pwa-192x192.png',
+                'pwa-512x512.png',
+                'pwa-512x512.png'
+            ])
+        })
+
+        it('should update name and appIcon when the ui-base is redeployed', async function () {
+            await helper.load(nodeImports, flowWithManifest({ name: 'Initial App', appIcon: '' }))
+            let res = await getManifest()
+            res.body.should.have.property('name', 'Initial App')
+            res.body.icons[0].should.have.property('src', 'pwa-64x64.png')
+
+            await helper.setFlows(flowWithManifest({ name: 'Renamed App', appIcon: 'https://example.com/icon.png' }), 'nodes')
+            res = await getManifest()
+            res.body.should.have.property('name', 'Renamed App')
+            res.body.should.have.property('short_name', 'Renamed App')
+            res.body.should.have.property('description', 'Renamed App')
+            res.body.icons.every((i) => i.src === 'https://example.com/icon.png').should.be.true()
+
+            await helper.setFlows(flowWithManifest({ name: 'Renamed App', appIcon: '   ' }), 'nodes')
+            res = await getManifest()
+            res.body.icons[0].should.have.property('src', 'pwa-64x64.png')
+        })
+    })
 })
