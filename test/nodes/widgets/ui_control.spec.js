@@ -393,4 +393,62 @@ describe('ui-control node', function () {
             }])
         })
     })
+
+    describe('live node lookup after partial deploy', function () {
+        it('resolves renamed and newly added groups without recreating ui-control', async function () {
+            const ctlConfig = control('ctl')
+            const initialFlow = [ctlConfig, button, ...testFlow1]
+            await helper.load(nodeImports, initialFlow)
+            verifyFlowLoaded(helper, initialFlow)
+
+            const ctlBefore = helper.getNode('ctl')
+            const base = helper.getNode('config-ui-base')
+            const socket = { id: 'fake-conn-id', emit: sinon.spy() }
+            base.uiShared.connections['fake-conn-id'] = socket
+
+            // partial deploy: rename existing group and add a second group while leaving ctl untouched
+            const updatedFlow = initialFlow.map(n =>
+                n.id === 'config-ui-group' ? { ...n, name: 'Renamed Group' } : n
+            )
+            updatedFlow.push({
+                id: 'config-ui-group-2',
+                type: 'ui-group',
+                name: 'Added Group',
+                ui: 'config-ui-base',
+                path: '/group2',
+                page: 'config-ui-page',
+                layout: 'flex'
+            })
+
+            const deployed = new Promise(resolve => {
+                const onDeploy = (evt) => {
+                    if (evt.id === 'runtime-deploy') {
+                        helper._RED.events.removeListener('runtime-event', onDeploy)
+                        resolve()
+                    }
+                }
+                helper._RED.events.on('runtime-event', onDeploy)
+            })
+            await helper._RED.nodes.setFlows(updatedFlow, 'nodes')
+            await deployed
+
+            const ctlAfter = helper.getNode('ctl')
+            ctlAfter.should.equal(ctlBefore)
+
+            const emitted = () => socket.emit.args
+                .filter(args => args[0] === 'ui-control:ctl')
+                .map(args => args[1].payload)
+
+            ctlAfter.receive({ payload: { groups: { hide: ['Renamed Group', 'Added Group'] } } })
+            await new Promise(resolve => setTimeout(resolve, 50))
+            ctlAfter.error.called.should.be.false()
+            emitted().should.eql([{ groups: { hide: ['config-ui-group', 'config-ui-group-2'] } }])
+
+            // old name should no longer resolve
+            ctlAfter.receive({ payload: { groups: { hide: ['Group 1'] } } })
+            await new Promise(resolve => setTimeout(resolve, 50))
+            ctlAfter.error.called.should.be.true()
+            String(ctlAfter.error.args[0][0]).should.match(/No group found with id or name 'Group 1'/)
+        })
+    })
 })

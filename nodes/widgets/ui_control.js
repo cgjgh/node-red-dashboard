@@ -10,31 +10,25 @@ module.exports = function (RED) {
         // which ui does this widget belong to
         const ui = RED.nodes.getNode(config.ui)
 
-        // Create a map { pageId: pageObject, ... } for all available page (or tab) nodes
-        const allPageNodes = {}
-        RED.nodes.eachNode((n) => {
-            if (n.type === 'ui-page') {
-                allPageNodes[n.id] = n
-            }
-        })
-
-        // Create a map { groupId: groupObject, ... } for all available group nodes
-        const allGroupNodes = {}
-        RED.nodes.eachNode((n) => {
-            if (n.type === 'ui-group') {
-                allGroupNodes[n.id] = n
-            }
-        })
-
-        // Create a map { widgetId: widgetObject, ... } for all available widget nodes
-        const allWidgetNodes = {}
-        RED.nodes.eachNode((n) => {
-            if (n.type.startsWith('ui-') && !['ui-page', 'ui-group', 'ui-base', 'ui-theme'].includes(n.type)) {
-                allWidgetNodes[n.id] = n
-            }
-        })
+        // Build lookup maps dynamically so partial deploys that rename, add or move nodes are reflected immediately
+        function getNodeMaps () {
+            const allPageNodes = {}
+            const allGroupNodes = {}
+            const allWidgetNodes = {}
+            RED.nodes.eachNode((n) => {
+                if (n.type === 'ui-page') {
+                    allPageNodes[n.id] = n
+                } else if (n.type === 'ui-group') {
+                    allGroupNodes[n.id] = n
+                } else if (n.type.startsWith('ui-') && !['ui-base', 'ui-theme'].includes(n.type)) {
+                    allWidgetNodes[n.id] = n
+                }
+            })
+            return { allPageNodes, allGroupNodes, allWidgetNodes }
+        }
 
         function updateStateStore (type, identifiers, msg, prop, value) {
+            const { allPageNodes, allGroupNodes, allWidgetNodes } = getNodeMaps()
             const identifiedNodes = []
 
             identifiers.forEach(identifier => {
@@ -235,6 +229,7 @@ module.exports = function (RED) {
          * @returns {Array<{page: string, tab: string}>} the page and tab ids of the identified tabs
          */
         function updateTabs (identifiers, msg, visible) {
+            const { allPageNodes } = getNodeMaps()
             const identified = []
 
             identifiers.forEach(identifier => {
@@ -310,6 +305,7 @@ module.exports = function (RED) {
 
         // build a ui-control payload from the actions configured in the editor
         function payloadFromActions (actions, msg) {
+            const { allPageNodes, allGroupNodes, allWidgetNodes } = getNodeMaps()
             const navigation = { next: '+1', prev: '-1', refresh: '' }
             const payload = {}
             const add = (key, verb, identifier) => {
